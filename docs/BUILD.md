@@ -2,7 +2,7 @@
 
 ## Current product
 
-**Peerboop P2P** is one Markdown skill, [SKILL.md](../skills/peerboop-p2p/SKILL.md), currently **1.8.0**, plus one generic startup note. Grok supplies the chat, public reads and optional Routines. There is no backend, wallet, signer or trading runtime.
+**Peerboop P2P** is one Markdown skill, [SKILL.md](../skills/peerboop-p2p/SKILL.md), currently **1.8.1**, plus one generic startup note. Grok supplies the chat, public reads and optional Routines. There is no backend, wallet, signer or trading runtime.
 
 The public template is [x.ai/bot/OVV5tPy7c0yg5WyMfv6pj](https://x.ai/bot/OVV5tPy7c0yg5WyMfv6pj). Before publication, its Context showed the listing description, one startup note under Memories and the single `peerboop-p2p` skill. There were no other memories, routines or integrations. The page serves the name **Peerboop P2P** and the new description. It was shared from the Peerboop P2P bot in Andrew’s Grok account, the only bot that can publish a later revision to the same link.
 
@@ -11,6 +11,8 @@ Earlier links still serve older revisions: [TTGN1ZyR36y7IHPyVoxqw](https://x.ai/
 ## December protocol refresh (1.8)
 
 On 2 December 2026, the old recipe rejected every row in complete USD, GBP and EUR orderbook reads because it required a removed field. The updated recipe uses the public classification and stake flag returned by the table. For 100 net USDC it found 17 eligible USD offers across 181 rows, 7 GBP offers across 14 rows and 8 EUR offers across 33 rows in the same reads. These were direct recipe checks.
+
+1.8.1 checks the full public table including small orders and extreme spreads, enforces the returned fiat bounds, and compares exact fiat spends by net output. Live checks covered USD, GBP, EUR and empty JPY and INR books. An intent hash and its fulfillment transaction resolved to the same public receipt. Native Grok rendering for 1.8.1 remains unverified.
 
 ## Self-updating (1.7)
 
@@ -57,7 +59,7 @@ python3 -m unittest discover -s tests
 validate-agent-skills skills/peerboop-p2p
 ```
 
-The 19 offline tests load the Python recipes straight from SKILL.md. They cover fee-boundary arithmetic (with 29,997 property cases), the takeability rule, stake tie-breaks, the market reference (taker rate, null spreads) and the sell snapshot. They do not prove that the model follows the skill; the live QA does that.
+The offline tests load the Python recipes straight from SKILL.md. They cover fee-boundary arithmetic (with 29,997 property cases), the takeability rule, stake tie-breaks, the market reference (taker rate, null spreads) and the sell snapshot. They do not prove that the model follows the skill; the live QA does that.
 
 ## Media
 

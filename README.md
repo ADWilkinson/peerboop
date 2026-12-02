@@ -71,7 +71,7 @@ Replies lead with the amount: what you pay, what you get, the fee, and for selle
 | Market value | Each offer’s premium over Peer’s onchain oracle, from the same feed |
 | Deposits and balances | The Peer indexer through the public Peerlytics explorer API |
 
-Peerboop quotes public offers and labels any buyer stake shown by the orderbook. It excludes private, whitelisted and seller-automated offers.
+Peerboop quotes public offers and flags routes where the payout may be held on Base if the buyer has insufficient free stake. It excludes private, whitelisted and seller-automated offers.
 
 ### Go straight to the trade
 

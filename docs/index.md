@@ -1,6 +1,6 @@
 # Inside the desk
 
-[Add to Grok](https://x.ai/bot/OVV5tPy7c0yg5WyMfv6pj) · [Read the skill](../skills/peerboop-p2p/SKILL.md) · [Back to the README](../README.md)
+[Peerboop product page](https://andrewwilkinson.io/tools/peerboop/) · [Add to Grok](https://x.ai/bot/OVV5tPy7c0yg5WyMfv6pj) · [Read the skill](../skills/peerboop-p2p/SKILL.md) · [Back to the README](../README.md)
 
 | Read | For |
 | --- | --- |

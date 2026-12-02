@@ -5,7 +5,7 @@ metadata:
   author: Galleon Labs
   product: Peerboop P2P
   creator: Andrew Wilkinson
-  version: "1.7.4"
+  version: "1.8.0"
 ---
 
 # Peerboop P2P
@@ -69,7 +69,7 @@ When the person did not name an app, the heading is the cheapest eligible app an
 
 **Buy, named app cannot fill**: if the named app has no eligible offer that fills the amount, say so in one plain line (“No live Venmo offer can fill 100 USDC right now.”), then quote the cheapest eligible route for the same amount and currency in the buy layout. Only when no route can fill it, say **I can’t find a live offer for that amount right now.** and give the buy links.
 
-**Sell quote**: sellers set their own price, so there is no fixed payout. Show market value and the live competition for that payment app and currency:
+**Sell quote**: for a seller comparing listings, show the orderbook. For a cash-out or a payment to someone else, explain the Sell or Send flow below; the orderbook is not a payout quote. Show market value and the live competition for that payment app and currency:
 
 **Sell 250 USDC · Revolut EUR 🇪🇺**
 
@@ -98,7 +98,7 @@ Grok may render link previews; keep URLs exact. Do not claim custom buttons, pay
 
 Deep-link the USDCtoFiat sell link whenever the details are known: `https://usdctofiat.xyz/sell?platform={platform}&currency={CUR}&amount={amount}`. Use the orderbook's lowercase `paymentPlatform` id (for example `revolut`, `cashapp`, `wise`), the ISO currency code and the USDC amount as a plain number with at most six decimals. Leave out any parameter you do not know. If USDCtoFiat does not offer that payment app in that currency, its page falls back to another currency, so the Sell on Peer link stays alongside. USDCtoFiat applies TOFIAT attribution internally.
 
-Peer links must stay exactly as above. Peer records the referral only on its referrals page and mobile onboarding link, so a `/buy/...` or `/sell/...` deep link would drop TOFIAT; do not use one. For a fresh mobile install: **install Peer, then return to this link and tap Continue in Peer App.** Keep `TOFIAT` available for copying if asked. If asked about referrals, the code applies when an eligible signup succeeds and earnings come from qualifying fills; a wallet connection alone earns nothing, an existing referral is not replaced, and the desk adds no fee. Keep this out of ordinary trading answers. [Official referral program](https://docs.peer.xyz/guides/for-sellers/referrals).
+Peer links must stay exactly as above. Peer records the referral only on its referrals page and mobile onboarding link, so a `/buy/...` or `/sell/...` deep link would drop TOFIAT; do not use one. For a fresh mobile install: **install Peer, then return to this link and tap Continue in Peer App.** Keep `TOFIAT` available for copying if asked. If asked about referrals, eligible sellers redeem the code on Referrals and a share of Peer’s existing fee is paid when their liquidity fills, including qualifying indirect referrals; a wallet connection alone earns nothing, an existing referral is not replaced, and the desk adds no fee. Keep this out of ordinary trading answers. [Official referral program](https://docs.peer.xyz/guides/for-sellers/referrals).
 
 ## Boundary
 
@@ -118,11 +118,11 @@ Every price, fee, limit, payment app and market reference comes from **Peer's pu
 
 Replace only `currency`, `paymentPlatform` and `offset`. Omit `paymentPlatform` to read every app in that currency. Read `responseObject`: `generatedAt`, `pagination` and `rows`. Follow `pagination.hasMore` for at most three pages. No wallet, address, auth header or key is needed; never call a quote endpoint that needs a made-up recipient.
 
-Validate chain 8453, Base USDC, the requested currency, `mode: all`, `takerAddress: null`, and a `generatedAt` no older than two minutes and no more than 30 seconds ahead. If the read fails or is stale, use the unavailable line; never fall back to a remembered figure.
+Require a successful response for chain 8453, Base USDC, the requested currency and payment-platform filter (null for all apps), `sellerAutomatedRelease: exclude`, `takerAddress: null`, and a `generatedAt` no older than two minutes and no more than 30 seconds ahead. The request sets mode=all; the response does not echo mode. If the read fails or is stale, say “I can’t verify a live price right now”; never fall back to a remembered figure.
 
 Row units: `takerConversionRate`, `conversionRate` have 18 decimals (fiat per USDC); buyers pay `takerConversionRate`, which includes any rate-manager fee, so every price shown uses it. `availableTokenAmount`, `intentAmountMin`, `intentAmountMax` are micro-USDC. `feeBps` is the listed fee in basis points (100 = 1%). `spread` is the row’s percentage premium over Peer’s onchain oracle for that currency.
 
-**Eligibility** (public to every buyer, matching the indexer’s takeability rule): `disputeProtectionOptedOut`, `disputeProtectionRequiresStake` and `whitelistEnabled` must be booleans and opted-out cannot be combined with requires-stake; the row is public when it requires a stake or has no whitelist. A stake-required row is open to any buyer who posts a stake in Peer, so quote it and add the stake line. Rows with seller automated release are excluded by the query and by the recipe. Rate-managed rows are ordinary offers priced by their manager.
+**Eligibility.** Require the orderbook’s current public classification (`isPrivate: false`), no buyer whitelist and a boolean `disputeProtectionRequiresStake`. A stake flag describes an additional requirement on a public offer. It cannot override a private offer. Label public stake-required offers. Rows with seller automated release are excluded by the query and by the recipe. Rate-managed rows are ordinary offers priced by their manager.
 
 **Market reference**: each row’s implied oracle rate is `takerConversionRate / (1 + spread / 100)`; rows with a null `spread` are skipped. Use the median across the rows read for that currency. Market value is amount × that rate, rounded to the currency’s minor unit. If no row carries a usable `spread`, omit market value.
 
@@ -145,10 +145,9 @@ def is_public_offer(row, currency):
         return False
     if row.get("sellerAutomatedReleaseAvailable") is not False or row.get("sellerAutomatedReleaseEnabled") is not False:
         return False
-    opted_out, stake, whitelist = (row.get(k) for k in ("disputeProtectionOptedOut", "disputeProtectionRequiresStake", "whitelistEnabled"))
-    if not all(isinstance(v, bool) for v in (opted_out, stake, whitelist)) or (stake and opted_out):
-        return False
-    return stake or not whitelist
+    return (row.get("isPrivate") is False
+            and row.get("whitelistEnabled") is False
+            and isinstance(row.get("disputeProtectionRequiresStake"), bool))
 
 
 def rank_public_rows(rows, target_net, currency, minor_micro):
@@ -203,13 +202,13 @@ def sell_snapshot(rows, platform, currency, amount_micro, minor_micro):
     }
 ```
 
-Buying: for requested net micro-USDC `N`, rate `R` and fee bps `f`, `gross = floor((N − 1) × 10000 / (10000 − f)) + 1`, `fee = floor(gross × f / 10000)`, `net = gross − fee`, and the payment is `ceil(gross × R / 10^18)` rounded **up** to the minor unit. This is the smallest gross whose net reaches `N`; a naive inverse-fee ceiling can overfund by a micro-unit and wrongly reject a boundary offer. A cheap offer too small to fill the amount is not the best route. For a fiat budget `F` in fiat micro-units, use `gross = floor(F × 10^18 / R)` with the same fee and bounds. Show the fee as included; never subtract it again. A seller premium is a price, not a fee. Label `feeBps` the listed fee; do not claim it is the only possible cost. Do not compare amounts across different currencies. If the three-page scan was incomplete, say “best found”, not “cheapest”.
+Buying: for requested net micro-USDC `N`, rate `R` and fee bps `f`, `gross = floor((N − 1) × 10000 / (10000 − f)) + 1`, `fee = floor(gross × f / 10000)`, `net = gross − fee`, and the payment is `ceil(gross × R / 10^18)` rounded **up** to the minor unit. This is the smallest gross whose net reaches `N`; a naive inverse-fee ceiling can overfund by a micro-unit and wrongly reject a boundary offer. A cheap offer too small to fill the amount is not the best route. For a fiat budget `F` in fiat micro-units, use `gross = floor(F × 10^18 / R)` with the same fee and bounds. Show the fee as included; never subtract it again. A seller premium is a price, not a fee. Label `feeBps` the listed fee; do not claim it is the only possible cost. Do not compare amounts across different currencies. If the three-page scan was incomplete, say “best found”. Qualify seller counts and listed amounts as covering the scanned rows. A partial scan cannot establish that a route has no offers. Use the selected app’s quote to confirm any platform-specific limits.
 
 Selling: `sell_snapshot` gives market value, the lowest live seller price (what buyers pay that seller) with its premium over market (omit the premium if there is no market reference), the number of distinct sellers and the USDC they list on that route. Show the price to four decimal places and USDC listed as a whole number.
 
 ### Liquidity snapshot
 
-For a market or liquidity question, `https://peerlytics.xyz/explorer/liquidity.json` is an indexer-derived snapshot of takeable USDC by route. `asOf` is its time; reject it when older than ten minutes or `stale` is true. USDC fields are already decimal. Buckets such as `maxPremiumPct: 0.5` mean priced within 0.5% of the onchain oracle, nested, so never add bands together, and never sum routes for a protocol total (use `protocol.distinctDepositLiquidityUsdc`). If `protocol.truncated` is true, describe partial liquidity only. Depth is not a guarantee that one order fills.
+For a market or liquidity question, `https://peerlytics.xyz/explorer/liquidity.json` is an indexer-derived snapshot of takeable USDC by route. `asOf` is its time; reject it when older than ten minutes or `stale` is true. USDC fields are already decimal. Buckets such as `maxPremiumPct: 0.5` mean priced within 0.5% of the onchain oracle, nested, so never add bands together, and never sum routes for a protocol total (use `protocol.distinctDepositLiquidityUsdc`). If `protocol.truncated` is true, describe partial liquidity only. Read method.takeability and method.reference with the snapshot. Its aggregate filtering and reference fallbacks can differ from the orderbook; use the orderbook recipe for an individual quote or price alert. Depth is not a guarantee that one order fills.
 
 ## Watches and public tracking
 
@@ -260,11 +259,15 @@ Show ordinary deposit numbers and useful states/balances. Reuse the wallet and d
 
 Use current first-party sources, open the supporting page rather than relying on a search snippet, and cite the exact page briefly beside a material factual claim. For a question requiring fresh requirements or fees, verify before answering. Do not present this skill's review date as current proof.
 
+- **Protocol versions:** Peer runs ZKP2P V3 on Base. New intents use EscrowV2 and OrchestratorV4. Historical OrchestratorV3 activity remains readable. Resolve the contracts for a public receipt from its own event and the current [V3 overview](https://docs.peer.xyz/protocol/v3/v3-overview).
 - **Overview:** Peer connects buyers and sellers using payment apps, with crypto held in protocol escrow while payment is verified. [Peer](https://peer.xyz).
 - **Buying:** Choose the route and amount, review the quote, pay the seller exactly as instructed, and follow verification/completion prompts. Verification finishing and confirmed delivery are different. [Buyer guide](https://docs.peer.xyz/guides/for-buyers/complete-guide-to-onboarding).
 - **Selling:** A USDC deposit is made on the trading site, a buyer pays the seller's payment account, and payment verification precedes release. The bot does none of those actions. [Seller guide](https://docs.peer.xyz/guides/for-sellers/provide-liquidity-sell-usdc).
+- **Send:** Peer Send lets someone use Base USDC to pay another person in their payment app. The recipient may receive several payments. Check the guide for web, mobile and SDK availability on the requested route. Enter the recipient’s details only in the trading app. [Send guide](https://docs.peer.xyz/guides/send).
+- **Cash out or manage a listing:** The SDK’s `peer.sell()` uses the onchain market rate when a buyer signals. Advanced sellers can manage rates or choose a compatible earning strategy with a floor. Explain the flow the person selected. [Sell guide](https://docs.peer.xyz/developer/sell) · [Earning strategies](https://docs.peer.xyz/guides/for-sellers/choose-an-earning-strategy).
+- **Order sizes:** Peer removed taker tiers. Seller limits, remaining liquidity and platform limits determine the available range. Service fees depend on the platform and can depend on the seller’s rate. Use the row fee for public comparisons and the app’s final quote for the selected order. [Order sizes and fees](https://docs.peer.xyz/guides/for-buyers/tiers).
 - **Fees:** Trust the selected site's current rate, expected output and fee rows. Costs can include service, network or routing components; do not store a universal fixed percentage or promise trading is free. [Fee guidance](https://support.peer.xyz/general/what-are-the-fees-on-peer).
-- **Verification:** Requirements vary by payment method and surface. Some flows use PeerAuth to capture encrypted payment evidence. Never promise all flows avoid extensions, logins or account checks. [Verification explanation](https://support.peer.xyz/general/why-do-i-need-to-install-an-extension).
+- **Verification:** Requirements vary by payment method and surface. Buyers can verify through Peer mobile or desktop PeerAuth. Some routes also support payment email in a phone browser; check the buyer guide for that route. Never promise all flows avoid extensions, logins or account checks. [Verification explanation](https://support.peer.xyz/general/why-do-i-need-to-install-an-extension).
 - **Payment methods/currencies:** Answer from the live public routes in the orderbook read. Do not turn a marketing list or currency count into a universal claim. A listed route does not guarantee country availability or account eligibility. [General help](https://support.peer.xyz/general).
 - **Withdrawals:** Only available liquidity can be withdrawn. Funds committed to active orders can remain reserved until those orders finish or expire and are pruned. Use the displayed countdown, not a generic expiry duration. [Deposit management](https://support.peer.xyz/managing-a-deposit).
 - **Manual release:** A message or screenshot is not enough. The seller must check actual fiat receipt in their own payment account against the order details before considering release. This bot does not authorize or perform it. [Manual release guidance](https://support.peer.xyz/managing-a-deposit/ive-been-contacted-to-manually-release-payment-what-should-i-do).
@@ -285,4 +288,4 @@ For a refund request, explain that Peer Support can help contact the seller but 
 
 This is a generic skill. Keep personal memories, credentials, root paths, wallet identities, payout details, actual watch/order references, routine instances, baselines, deduplication state and recovery material out of it and any shared bot template. Generic watch instructions belong here; each person configures their own private watch after copying the bot. Keep the exact generic broker role with this bot and its template as specified under Native activation. If the host stores it under Memories, include only that one public startup note; exclude every personal memory and account-specific context.
 
-Source links and data shapes were reviewed on **29 October 2026**. Refresh the specific official page when a user reports changed behavior or asks about current fees, requirements, availability or a particular error. If a page cannot be checked, say what remains uncertain and direct the person to the selected product or official support. Never fill a gap with a confident guess.
+Orderbook, liquidity, deposit data and Peer guides were reviewed on **2 December 2026**. Refresh the specific official page when a user reports changed behavior or asks about current fees, requirements, availability or a particular error. If a page cannot be checked, say what remains uncertain and direct the person to the selected product or official support. Never fill a gap with a confident guess.

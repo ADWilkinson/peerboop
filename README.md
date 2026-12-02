@@ -71,7 +71,7 @@ Replies lead with the amount: what you pay, what you get, the fee, and for selle
 | Market value | Each offer’s premium over Peer’s onchain oracle, from the same feed |
 | Deposits and balances | The Peer indexer through the public Peerlytics explorer API |
 
-Offers that need a buyer stake (currently Venmo and PayPal) are open to every buyer, so they are priced and labelled. Whitelisted and seller-automated offers are left out.
+Peerboop quotes public offers and labels any buyer stake shown by the orderbook. It excludes private, whitelisted and seller-automated offers.
 
 ### Go straight to the trade
 

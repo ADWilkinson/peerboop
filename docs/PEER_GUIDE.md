@@ -19,7 +19,7 @@ Reviewed 29 October 2026 against the first-party pages below. This is a source r
 | Aggregate liquidity by route | `https://peerlytics.xyz/explorer/liquidity.json` |
 | Raw protocol state | `https://indexer.zkp2p.xyz/v1/graphql` (anonymous; used for verification, not by the bot) |
 
-Takeability follows the rule Peerlytics publishes in `liquidity.json` (`method.takeability`): an offer is public when it needs a buyer stake or has no whitelist. Peer records the TOFIAT referral only on `/referrals` and the mobile onboarding link, so Peer `/buy/…` and `/sell/…` deep links are not used. USDCtoFiat's `/sell` page reads `platform`, `currency` and `amount` and falls back to USD for a currency the app does not offer.
+For quotes, check the orderbook’s isPrivate, whitelistEnabled and seller automation flags. A stake requirement on a public offer is displayed to the buyer. Peerlytics describes its aggregate liquidity separately in method.takeability. Peer records the TOFIAT referral only on `/referrals` and the mobile onboarding link, so Peer `/buy/…` and `/sell/…` deep links are not used. USDCtoFiat's `/sell` page reads `platform`, `currency` and `amount` and falls back to USD for a currency the app does not offer.
 
 Use the exact URLs. Use the verified TOFIAT web/mobile routes documented below. Do not invent other referral parameters or promise that every wallet connection earns commission. The bot does not create an order, reserve liquidity, hold funds, verify a payment, inspect private order status or process a refund. It never needs a wallet key or payout details.
 

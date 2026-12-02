@@ -13,7 +13,7 @@ SKILL = Path(__file__).resolve().parents[1] / "skills/peerboop-p2p/SKILL.md"
 USDC = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
 POLICY_FLAGS = (
     "whitelistEnabled",
-    "disputeProtectionOptedOut",
+    "isPrivate",
     "disputeProtectionRequiresStake",
     "sellerAutomatedReleaseAvailable",
     "sellerAutomatedReleaseEnabled",
@@ -23,6 +23,8 @@ POLICY_FLAGS = (
 def public_row(**changes):
     row = {
         "id": "revolut-public",
+        "minFiatSupported": "0",
+        "maxFiatSupported": "10000000000000000000000",
         "chainId": 8453,
         "token": USDC,
         "currency": "GBP",
@@ -41,6 +43,7 @@ def public_row(**changes):
         **dict.fromkeys(POLICY_FLAGS, False),
     }
     row.update(changes)
+    row.setdefault("depositId", row["depositor"].lower() + "_1")
     return row
 
 
@@ -56,6 +59,23 @@ class PublicPriceRecipeTests(unittest.TestCase):
         cls.rank = staticmethod(namespace["rank_public_rows"])
         cls.market_rate = staticmethod(namespace["market_rate"])
         cls.sell_snapshot = staticmethod(namespace["sell_snapshot"])
+
+    def test_exact_fiat_spend_ranks_net_and_checks_fiat_limits(self):
+        rows = [public_row(paymentPlatform="wise", feeBps=95),
+                public_row(paymentPlatform="revolut", feeBps=0),
+                public_row(maxFiatSupported="99999999"),
+                public_row(minFiatSupported="100000001")]
+        ranked = self.rank(rows, None, "GBP", 10_000, fiat_budget_minor=10_000)
+        self.assertEqual([(x[1], x[3]) for x in ranked], [("revolut", 100_000_000), ("wise", 99_050_000)])
+        self.assertEqual(self.rank([public_row(maxFiatSupported="99999999", feeBps=0)], 100_000_000, "GBP", 10_000), [])
+
+    def test_shared_balance_is_counted_once_across_method_variants(self):
+        row = public_row()
+        other = dict(row, paymentMethodHash="another-method")
+        snap = self.sell_snapshot([row, other], "revolut", "GBP", 10_000_000, 10_000)
+        self.assertEqual(snap["listed_micro"], int(row["availableTokenAmount"]))
+        with self.assertRaises(ValueError):
+            self.sell_snapshot([row, dict(other, availableTokenAmount="1")], "revolut", "GBP", 1, 10_000)
 
     def test_cheaper_eligible_revolut_beats_larger_wise_offer(self):
         revolut = public_row()
@@ -105,8 +125,8 @@ class PublicPriceRecipeTests(unittest.TestCase):
     def test_whitelisted_rows_without_stake_are_excluded(self):
         self.assertEqual(self.rank([public_row(whitelistEnabled=True)], 100_000_000, "GBP", 10_000), [])
 
-    def test_stake_backed_rows_are_public_even_when_whitelisted(self):
-        row = public_row(whitelistEnabled=True, disputeProtectionRequiresStake=True)
+    def test_public_stake_backed_rows_are_included(self):
+        row = public_row(disputeProtectionRequiresStake=True)
         ranked = self.rank([row], 100_000_000, "GBP", 10_000)
         self.assertEqual(len(ranked), 1)
         self.assertIs(ranked[0][4], row)
@@ -118,8 +138,9 @@ class PublicPriceRecipeTests(unittest.TestCase):
         self.assertIs(ranked[0][4], open_offer)
 
     def test_invalid_or_unknown_policy_flags_are_excluded(self):
-        contradictory = public_row(disputeProtectionOptedOut=True, disputeProtectionRequiresStake=True)
-        self.assertEqual(self.rank([contradictory], 100_000_000, "GBP", 10_000), [])
+        for restriction in ("isPrivate", "whitelistEnabled"):
+            row = public_row(**{restriction: True}, disputeProtectionRequiresStake=True)
+            self.assertEqual(self.rank([row], 100_000_000, "GBP", 10_000), [])
         for flag in POLICY_FLAGS:
             for value in (None, "false"):
                 with self.subTest(flag=flag, value=value):

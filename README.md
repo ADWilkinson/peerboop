@@ -4,7 +4,7 @@
 
 <h1 align="center">Peerboop P2P</h1>
 
-<p align="center"><strong>The cheapest way into USDC, one message away.</strong><br>Live Peer prices, every payment app, fee included. Inside Grok.</p>
+<p align="center"><strong>Compare live Peer offers for your payment app.</strong><br>Ask Grok how much fiat buys your target USDC, or how much USDC a fixed budget buys.</p>
 
 <p align="center">
   <a href="https://x.ai/bot/OVV5tPy7c0yg5WyMfv6pj"><img alt="Add Peerboop to Grok" src="docs/assets/add-to-grok.png" width="300"></a>
@@ -19,15 +19,15 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/marketing/01-buy.png" alt="Real Grok chat: cheapest way to buy 100 USDC with USD is Chime, Revolut or Wise at $102.98, fee 0.96 USDC included, next best Zelle $105.00" width="560">
+  <img src="docs/assets/marketing/01-buy.png" alt="Archived October 2026 Grok chat: cheapest way to buy 100 USDC with USD is Chime, Revolut or Wise at $102.98, fee 0.96 USDC included, next best Zelle $105.00" width="560">
 </p>
 
-**Ask in plain words, get the number.** Peerboop reads every live offer on Peer, the peer-to-peer USDC market, and tells you the cheapest payment app for your amount with the fee already in. Selling? It gives you the market value and the price to beat. Got a deposit? Paste the number.
+**Ask in plain words, get the number.** Peerboop compares public offers on Peer for your amount and currency. Selling? See the market value and competing listings. Tracking a deposit? Paste its public link or number.
 
-- **Every payment app, live.** Revolut, Wise, Venmo, Cash App, Zelle, Monzo, PayPal and whatever lists next, read fresh for every question.
-- **The real total.** You pay, you get, fee included. Integer maths, checked against the orderbook.
+- **Available payment apps.** Each lookup checks the live orderbook. If the scan covers only part of the book, Peerboop reports the best offer it found.
+- **Fiat paid and USDC received.** Each comparison includes the listed service fee. Check the final quote in Peer for your route.
 - **Zero setup.** No wallet, no keys, no sign-up to ask a price.
-- **Always current.** One self-updating skill: merge to `main` and every opted-in bot runs the new version within minutes.
+- **Updates on your next turn.** When an update is available, Peerboop offers it in chat. Reply **always update** to install future versions automatically.
 
 ## More from the desk
 
@@ -48,7 +48,7 @@ Real answers from the published bot, captured **29 October 2026** and checked ag
 2. Pick **Buy USDC**, **Sell USDC**, **Cheapest route today** or **Track a deposit**.
 3. Or just ask: **“What’s the cheapest way to buy 100 USDC with USD?”**
 
-Price checks need no wallet. Every figure is read live from Peer’s public market data for each question; there is no saved price list and no list of payment apps to go stale.
+Price checks need no wallet. Peerboop fetches a fresh orderbook for each comparison. If it cannot verify the price, it links you to Peer.
 
 ## What’s on the desk
 
@@ -111,4 +111,4 @@ validate-agent-skills skills/peerboop-p2p
 
 Try the changed answer in a separate Grok bot, reconcile its figures against the live orderbook and follow the actual links. [Contributing](CONTRIBUTING.md) covers voice, source checks and a small real-user test set. [Verification notes](docs/BUILD.md) distinguish live evidence from capabilities that still need testing.
 
-Built by **Galleon Labs**, created by **Andrew Wilkinson**. An independent project built on Peer’s public market data; not official Peer support. [MIT licensed](LICENSE).
+Built by **Galleon Labs**, created by **[Andrew Wilkinson](https://github.com/ADWilkinson)**. [Sponsor maintenance](https://github.com/sponsors/ADWilkinson). An independent project built on Peer’s public market data; not official Peer support. [MIT licensed](LICENSE).

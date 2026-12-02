@@ -11,7 +11,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 SKILL = Path("skills/peerboop-p2p/SKILL.md")
 DESTINATIONS = {
@@ -108,8 +108,8 @@ def check(root):
     for value in urls:
         parts = urlsplit(value)
         if parts.hostname in {"app.peer.xyz", "mobile.peer.xyz"}:
-            if parse_qs(parts.query).get("referralCode") != ["TOFIAT"]:
-                fail(SKILL, "Peer app/mobile handoff must preserve referralCode=TOFIAT")
+            if value not in DESTINATIONS:
+                fail(SKILL, "use the exact Peer referrals or mobile onboarding URL with referralCode=TOFIAT")
     for pattern, message in [
         (r"(?:/Users/|/home/|[A-Z]:\\Users\\)", "contains a private machine path"),
         (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "contains private-key material"),

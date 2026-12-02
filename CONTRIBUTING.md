@@ -39,7 +39,7 @@ A useful small test set:
 1. Start without a request: the one-line welcome and four desk choices appear, with no other message.
 2. Ask for a sell price, then change only the amount: the payment app and currency carry over.
 3. Ask for a buy amount including fees: one reply only, and the fiat total and net USDC agree with the live source.
-4. Ask to buy through Venmo: the reply explains the buyer stake and quotes the cheapest open route.
+4. Ask to buy through Venmo: the reply quotes an eligible public route. If its protection flag is set, the reply explains that insufficient free stake can result in a payout hold on Base.
 5. Supply a public deposit link: available and reserved amounts remain separate.
 6. Ask for a watch with missing conditions: the bot asks for the missing detail before saving anything.
 7. Say a payment failed after paying: guidance continues the existing order and points to official support.

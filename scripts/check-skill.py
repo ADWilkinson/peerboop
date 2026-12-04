@@ -14,10 +14,13 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 SKILL = Path("skills/peerboop-p2p/SKILL.md")
-DESTINATIONS = {
-    "https://usdctofiat.xyz",
+BUY_HANDOFFS = {
     "https://app.peer.xyz/referrals?referralCode=TOFIAT",
     "https://mobile.peer.xyz/onboard?referralCode=TOFIAT",
+}
+DESTINATIONS = {
+    *BUY_HANDOFFS,
+    "https://usdctofiat.xyz",
     "https://support.peer.xyz",
 }
 EXCLUDED = {".git", "node_modules", "output"}
@@ -101,6 +104,12 @@ def check(root):
             fail(SKILL, "skill body is empty or a placeholder")
     except (ValueError, TypeError) as error:
         fail(SKILL, f"invalid frontmatter: {error}")
+
+    # The reference list elsewhere in the skill cannot stand in for the links in a quote.
+    buy_layout = re.search(r"^\*\*Buy quote\*\*:\s*(.*?)(?=^\*\*[^*\n]+\*\*:|\Z)", raw, re.M | re.S)
+    buy_links = {link.strip("<>") for link in LINK.findall(buy_layout[1])} if buy_layout else set()
+    for missing in sorted(BUY_HANDOFFS - buy_links):
+        fail(SKILL, f"buy quote example is missing its handoff: {missing}")
 
     urls = {value.rstrip(".,;:") for value in URL.findall(raw)}
     for destination in sorted(DESTINATIONS - urls):

@@ -1,6 +1,6 @@
 {
-  "version": "1.8.1",
-  "sha256": "5a76aba500814034cad6b1f73043646f110cac0941ccfb9925ef1de80f3bfc31",
-  "bytes": 42030,
+  "version": "1.8.2",
+  "sha256": "e99e7c00460bd8110b0bb95ca0c5b645c55cec5b0e0901b5f07d320d452b77dd",
+  "bytes": 41638,
   "skill_url": "https://raw.githubusercontent.com/ADWilkinson/peerboop/main/skills/peerboop-p2p/SKILL.md"
 }

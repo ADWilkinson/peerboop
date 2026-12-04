@@ -5,7 +5,7 @@ metadata:
   author: Galleon Labs
   product: Peerboop P2P
   creator: Andrew Wilkinson
-  version: "1.8.1"
+  version: "1.8.2"
 ---
 
 # Peerboop P2P
@@ -218,7 +218,7 @@ def sell_snapshot(rows, platform, currency, amount_micro, minor_micro):
     }
 ```
 
-Buying: for requested net micro-USDC `N`, rate `R` and fee bps `f`, `gross = floor((N − 1) × 10000 / (10000 − f)) + 1`, `fee = floor(gross × f / 10000)`, `net = gross − fee`, and the payment is `ceil(gross × R / 10^18)` rounded **up** to the minor unit. This is the smallest gross whose net reaches `N`; a naive inverse-fee ceiling can overfund by a micro-unit and wrongly reject a boundary offer. A cheap offer too small to fill the amount is not the best route. For an exact fiat spend `F` in fiat micro-units, use `gross = floor(F × 10^18 / R)` with the same fee and bounds. Rank an exact fiat spend by highest net USDC, and keep a smaller suggested spend separate. Show the fee as included; never subtract it again. A seller premium is a price, not a fee. Label `feeBps` the listed fee; do not claim it is the only possible cost. Do not compare amounts across different currencies. If the three-page scan was incomplete, say “best found”. Qualify seller counts and listed amounts as covering the scanned rows. A partial scan cannot establish that a route has no offers. Use the selected app’s quote to confirm any platform-specific limits.
+Buying: use `rank_public_rows` above. For an exact net amount it finds the smallest gross that fills the request and rounds the payment up to the currency’s minor unit. For an exact fiat spend it ranks eligible offers by the net USDC received. Keep a smaller suggested spend separate. Show the fee as included; never subtract it again. A seller premium is a price, not a fee. Label `feeBps` the listed fee; do not claim it is the only possible cost. Do not compare amounts across different currencies. If the three-page scan was incomplete, say “best found”. Qualify seller counts and listed amounts as covering the scanned rows. A partial scan cannot establish that a route has no offers. Use the selected app’s quote to confirm any platform-specific limits.
 
 Selling: `sell_snapshot` gives market value, the lowest live seller price (what buyers pay that seller) with its premium over market (omit the premium if there is no market reference), the number of distinct sellers and the USDC they list on that route. Show the price to four decimal places and USDC listed as a whole number.
 
